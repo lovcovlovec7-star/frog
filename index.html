@@ -1,0 +1,1559 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Frog Clicker — Ultra Real 2D</title>
+<style>
+  :root{
+    --bg1:#070c16; --bg2:#062126;
+    --card:#0f1a2acc; --stroke:#ffffff1f;
+    --text:#eaf2ff; --muted:#b7c6dd;
+    --good:#35f0a3; --warn:#ffd166; --bad:#ff4d6d; --ink:#06121b;
+    --accentA:#35f0a3; --accentB:#1ac8ff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--text);
+    font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    background:
+      radial-gradient(1100px 650px at 18% 10%, #1a7f6a55, transparent 60%),
+      radial-gradient(1100px 650px at 82% 25%, #2a6cff44, transparent 60%),
+      linear-gradient(160deg, var(--bg1), var(--bg2));
+    display:flex; align-items:center; justify-content:center;
+    padding:24px; overflow:hidden;
+  }
+  .wrap{width:min(1240px,100%); display:grid; grid-template-columns: 1.05fr .95fr; gap:18px;}
+  @media (max-width: 980px){ .wrap{grid-template-columns:1fr} }
+  .card{
+    background:var(--card); border:1px solid var(--stroke);
+    border-radius:22px; padding:16px; backdrop-filter: blur(10px);
+    box-shadow: 0 20px 70px #00000066;
+  }
+  .top{display:flex; gap:12px; align-items:flex-start; justify-content:space-between; margin-bottom:12px;}
+  .brand{display:flex; flex-direction:column; gap:4px;}
+  .brand h1{margin:0;font-size:18px;letter-spacing:.3px;}
+  .brand p{margin:0;color:var(--muted);font-size:13px;line-height:1.3;}
+  .pill{display:inline-flex; gap:8px; align-items:center; padding:10px 12px; border-radius:999px;
+    border:1px solid var(--stroke); background:#0a1220aa; color:var(--muted); font-size:12px; user-select:none;}
+  .dot{width:10px;height:10px;border-radius:50%;
+    background:linear-gradient(180deg, var(--accentA), var(--accentB));
+    box-shadow:0 0 18px color-mix(in srgb, var(--accentA) 55%, transparent);}
+
+  .arena{
+    display:grid; place-items:center; min-height:520px; position:relative;
+    border-radius:18px; border:1px dashed #ffffff22;
+    background:
+      radial-gradient(700px 360px at 50% 62%, color-mix(in srgb, var(--accentA) 12%, transparent), transparent 65%),
+      radial-gradient(1000px 560px at 50% 38%, color-mix(in srgb, var(--accentB) 10%, transparent), transparent 70%);
+    overflow:hidden;
+  }
+
+  #frogWrap{
+    width:min(560px, 94vw);
+    aspect-ratio: 1 / 1;
+    border-radius:22px;
+    overflow:hidden;
+    position:relative;
+    filter: drop-shadow(0 34px 56px #0000007a);
+    border:1px solid #ffffff22;
+    background: linear-gradient(160deg,#0a1324,#071a1f);
+    user-select:none;
+    touch-action: manipulation;
+  }
+  canvas#frog{
+    width:100%; height:100%;
+    display:block;
+    cursor:pointer;
+  }
+  .dragHint{
+    position:absolute; left:12px; bottom:12px;
+    font-size:12px; color:var(--muted);
+    background:#0000002a; border:1px solid #ffffff22;
+    padding:8px 10px; border-radius:999px;
+    pointer-events:none;
+  }
+
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px;}
+  .stat{padding:12px; border-radius:16px; border:1px solid var(--stroke); background:#0a1220aa;}
+  .stat .k{color:var(--muted); font-size:12px; margin-bottom:6px;}
+  .stat .v{font-size:22px; font-weight:950; letter-spacing:.2px;}
+  .hint{margin-top:10px; color:#b7c6dd; font-size:12px; line-height:1.35;}
+  .bar{margin-top:10px;height:10px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff1f;overflow:hidden;}
+  .bar>div{
+    height:100%;width:0%;border-radius:999px;
+    background: linear-gradient(90deg, var(--accentA), var(--accentB));
+    box-shadow: 0 0 16px color-mix(in srgb, var(--accentA) 35%, transparent);
+    transition: width .18s ease;
+  }
+
+  .tabs{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; align-items:center;}
+  .tabBtn{
+    cursor:pointer; border:1px solid var(--stroke); background:#0a1220aa; color:var(--text);
+    padding:10px 12px; border-radius:14px; font-weight:950; font-size:13px;
+    transition: transform .08s ease, background .2s ease, border-color .2s ease;
+    user-select:none;
+  }
+  .tabBtn:hover{background:#101f36cc;border-color:#ffffff33;}
+  .tabBtn:active{transform:scale(.98)}
+  .tabBtn.active{
+    background: linear-gradient(90deg, var(--accentA), var(--accentB));
+    color:var(--ink); border-color:transparent;
+  }
+  .tabSpacer{flex:1; min-width:10px;}
+  .tabAccount{
+    background: linear-gradient(90deg, #ffd166, #1ac8ff);
+    color: var(--ink);
+    border-color: transparent;
+  }
+
+  .tabPane{display:none;}
+  .tabPane.active{display:block;}
+
+  .panel h2{margin:0 0 10px 0; font-size:16px;}
+  .panel p{margin:0 0 12px 0; color:var(--muted); font-size:13px; line-height:1.35;}
+
+  .btnRow{display:flex; gap:10px; flex-wrap:wrap;}
+  .btn{
+    cursor:pointer; border:1px solid var(--stroke);
+    background:#0a1220aa; color:var(--text);
+    padding:10px 12px; border-radius:14px;
+    font-weight:950; font-size:13px; user-select:none;
+    transition: transform .08s ease, background .2s ease, border-color .2s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{background:#101f36cc;border-color:#ffffff33;}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background: linear-gradient(90deg, var(--accentA), var(--accentB)); color:var(--ink); border-color:transparent;}
+  .btn.danger{background:#2a0f16aa; border-color:#ff4d6d55; color:#ffd6de;}
+  .btn:disabled{opacity:.5; cursor:not-allowed;}
+
+  .shopGrid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  @media (max-width: 980px){ .shopGrid{grid-template-columns:1fr} }
+  .item{
+    border:1px solid var(--stroke); background:#0a1220aa; border-radius:16px;
+    padding:12px; display:grid; gap:6px;
+  }
+  .item .t{font-weight:950}
+  .item .s{color:var(--muted); font-size:12px; line-height:1.3}
+  .item .row{display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap;}
+  .tag{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 10px; border-radius:999px;
+    border:1px solid #ffffff22; background:#00000022;
+    font-size:12px; color:var(--muted);
+  }
+
+  /* toasts */
+  .toasts{
+    position:fixed;
+    right:16px; bottom:16px;
+    display:grid; gap:10px;
+    z-index:9999;
+    width:min(380px, calc(100vw - 32px));
+  }
+  .toast{
+    border-radius:16px;
+    border:1px solid #ffffff22;
+    background:#0a1220f2;
+    box-shadow:0 16px 50px #0000006a;
+    padding:12px;
+    display:grid; gap:4px;
+    animation: toastIn .25s ease-out, toastOut .3s ease-in forwards;
+    animation-delay: 0s, 3.1s;
+  }
+  @keyframes toastIn{from{transform:translateY(10px); opacity:0} to{transform:translateY(0); opacity:1}}
+  @keyframes toastOut{to{transform:translateY(10px); opacity:0}}
+  .toast .t{font-weight:950}
+  .toast .s{color:var(--muted); font-size:12px; line-height:1.3}
+  .toast .b{
+    margin-top:6px;
+    display:inline-flex; align-items:center; gap:8px;
+    font-weight:950; font-size:12px;
+    background: linear-gradient(90deg, var(--accentA), var(--accentB));
+    color: var(--ink);
+    border-radius:999px;
+    padding:6px 10px;
+    width:max-content;
+  }
+
+  /* Account */
+  .profileRow{
+    display:flex; gap:12px; align-items:center;
+    border:1px solid var(--stroke); background:#0a1220aa; border-radius:16px; padding:12px;
+  }
+  .avatar{
+    width:64px; height:64px; border-radius:16px;
+    border:1px solid #ffffff22;
+    background: radial-gradient(circle at 30% 30%, #ffffff44, transparent 60%),
+                linear-gradient(160deg, #0b2036, #07131e);
+    overflow:hidden;
+    display:grid; place-items:center;
+    user-select:none;
+    cursor:pointer;
+  }
+  .avatar img{width:100%; height:100%; object-fit:cover; display:block;}
+  .nick{flex:1; display:grid; gap:6px;}
+  .nick label{font-size:12px; color:var(--muted)}
+  .nick input{
+    width:100%; padding:10px 12px;
+    border-radius:14px; border:1px solid #ffffff22;
+    background:#00000022; color:var(--text);
+    outline:none; font-weight:850;
+  }
+  .nick input:focus{border-color:#ffffff44}
+  .small{font-size:12px; color:var(--muted); line-height:1.35}
+
+  /* Mini games */
+  .gameBox{
+    border:1px solid var(--stroke); background:#0a1220aa; border-radius:18px;
+    padding:12px; overflow:hidden;
+  }
+  .gameTop{display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px;}
+  .gameCanvasWrap{
+    width:100%;
+    aspect-ratio: 16/9;
+    border-radius:14px;
+    border:1px solid #ffffff22;
+    background: linear-gradient(160deg,#0a1324,#071a1f);
+    overflow:hidden;
+    position:relative;
+  }
+  canvas.game{width:100%; height:100%; display:block; cursor:crosshair;}
+  .gameHUD{
+    position:absolute; left:10px; top:10px;
+    background:#00000033; border:1px solid #ffffff22;
+    padding:8px 10px; border-radius:12px;
+    font-size:12px; color:var(--text);
+    user-select:none;
+  }
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <!-- LEFT -->
+  <div class="card">
+    <div class="top">
+      <div class="brand">
+        <h1>🐸 Frog Clicker — Ultra Real 2D</h1>
+        <p>Без 3D. Реалистичная лягушка как “почти фото” + аксессуары, мини-игры, ачивки.</p>
+      </div>
+      <div class="pill"><span class="dot"></span> OFFLINE OK</div>
+    </div>
+
+    <div class="arena" id="arena">
+      <div id="frogWrap">
+        <canvas id="frog" width="900" height="900"></canvas>
+        <div class="dragHint">Клик = очки · Двойной клик = мощный “КВА!” · Всё работает офлайн</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="k">Очки</div>
+        <div class="v" id="points">0</div>
+        <div class="hint">За клик: <b id="ppc">1</b> · Крит: <b id="crit">10%</b> · Комбо: <b id="combo">x1</b></div>
+        <div class="hint">Клики: <b id="clicks">0</b> · Криты: <b id="crits">0</b></div>
+      </div>
+      <div class="stat">
+        <div class="k">Уровень</div>
+        <div class="v"><span id="level">1</span> <span class="pill" style="padding:6px 10px" id="rank">Tadpole</span></div>
+        <div class="bar"><div id="xpBar"></div></div>
+        <div class="hint"><span id="xpText">0 / 20 XP</span></div>
+      </div>
+    </div>
+
+    <div class="hint">
+      Если хочешь “ещё реалистичнее” — потом заменим кожу на фототекстуру (но это уже с картинкой-ассетом).
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="card panel">
+    <div class="tabs">
+      <button class="tabBtn active" data-tab="shop">Прокачка</button>
+      <button class="tabBtn" data-tab="skins">Скины/аксессуары</button>
+      <button class="tabBtn" data-tab="games">Мини-игры</button>
+      <button class="tabBtn" data-tab="ach">Достижения</button>
+      <button class="tabBtn" data-tab="ranks">Ранги</button>
+
+      <div class="tabSpacer"></div>
+
+      <button class="tabBtn tabAccount" data-tab="account">👤 Аккаунт</button>
+      <button class="tabBtn" data-tab="set">⚙️ Настройки</button>
+    </div>
+
+    <div class="tabPane active" id="tab-shop">
+      <h2>Прокачка</h2>
+      <p>Стабильно: вкладки, клики, сохранение — всё без модулей.</p>
+
+      <div class="btnRow" style="margin-bottom:12px">
+        <button class="btn primary" id="saveBtn">Сохранить</button>
+        <button class="btn" id="muteBtn">Звук: ВКЛ</button>
+        <button class="btn danger" id="resetBtn">Сброс</button>
+      </div>
+
+      <div class="shopGrid">
+        <div class="item">
+          <div class="t">+1 клик</div>
+          <div class="s">Базовый апгрейд. Ускоряет прогресс.</div>
+          <div class="row">
+            <span class="tag">Цена: 30</span>
+            <button class="btn" id="buy1">Купить</button>
+          </div>
+        </div>
+        <div class="item">
+          <div class="t">+4 клик</div>
+          <div class="s">Уже чувствуется. Хорошо на старте.</div>
+          <div class="row">
+            <span class="tag">Цена: 140</span>
+            <button class="btn" id="buy2">Купить</button>
+          </div>
+        </div>
+        <div class="item">
+          <div class="t">+10 клик</div>
+          <div class="s">Серьёзная прокачка. Быстрый фарм.</div>
+          <div class="row">
+            <span class="tag">Цена: 520</span>
+            <button class="btn" id="buy3">Купить</button>
+          </div>
+        </div>
+        <div class="item">
+          <div class="t">Крит +4%</div>
+          <div class="s">Иногда даёт “жирный” клик.</div>
+          <div class="row">
+            <span class="tag">Цена: 260</span>
+            <button class="btn" id="buyCrit">Купить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabPane" id="tab-skins">
+      <h2>Скины / аксессуары</h2>
+      <p>Покупаются за очки и реально меняют внешний вид лягушки.</p>
+      <div class="shopGrid" id="skinShop"></div>
+    </div>
+
+    <div class="tabPane" id="tab-games">
+      <h2>Мини-игры</h2>
+      <p>Две игры: “Мухи” и “Кувшинки”. Дают нормальный доход.</p>
+
+      <div class="gameBox" style="margin-bottom:12px">
+        <div class="gameTop">
+          <div>
+            <div style="font-weight:950">🪰 Мухи (точный хит)</div>
+            <div class="small">Попадай по мухам, получай комбо и очки.</div>
+          </div>
+          <div class="btnRow">
+            <button class="btn primary" id="fliesStart">Старт</button>
+            <button class="btn" id="fliesStop">Стоп</button>
+          </div>
+        </div>
+        <div class="gameCanvasWrap">
+          <div class="gameHUD" id="fliesHud">Очки: 0 · Комбо: x1 · Время: 0</div>
+          <canvas class="game" id="flies" width="960" height="540"></canvas>
+        </div>
+      </div>
+
+      <div class="gameBox">
+        <div class="gameTop">
+          <div>
+            <div style="font-weight:950">🌿 Кувшинки (реакция)</div>
+            <div class="small">Кликай по следующей кувшинке вовремя. Ошибки сбивают серию.</div>
+          </div>
+          <div class="btnRow">
+            <button class="btn primary" id="padsStart">Старт</button>
+            <button class="btn" id="padsStop">Стоп</button>
+          </div>
+        </div>
+        <div class="gameCanvasWrap">
+          <div class="gameHUD" id="padsHud">Очки: 0 · Серия: 0 · Время: 0</div>
+          <canvas class="game" id="pads" width="960" height="540"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabPane" id="tab-ach">
+      <h2>Достижения</h2>
+      <div id="achList" style="display:grid;gap:10px"></div>
+    </div>
+
+    <div class="tabPane" id="tab-ranks">
+      <h2>Ранги</h2>
+      <div id="rankList" style="display:grid;gap:10px"></div>
+    </div>
+
+    <div class="tabPane" id="tab-account">
+      <h2>Аккаунт</h2>
+      <p>Ник и аватар сохраняются локально в браузере.</p>
+
+      <div class="profileRow">
+        <div class="avatar" id="avatarBox" title="Нажми чтобы загрузить фото">
+          <span style="font-weight:950;color:#eaf2ffcc">+</span>
+        </div>
+        <div class="nick">
+          <label>Никнейм</label>
+          <input id="nickInput" placeholder="Например: KawaiiFrog"/>
+          <div class="small">Фото хранится локально (в твоём браузере).</div>
+        </div>
+      </div>
+
+      <div class="btnRow" style="margin-top:10px">
+        <button class="btn primary" id="accSave">Сохранить аккаунт</button>
+        <button class="btn" id="accClear">Очистить фото</button>
+      </div>
+      <input id="avatarFile" type="file" accept="image/*" style="display:none"/>
+    </div>
+
+    <div class="tabPane" id="tab-set">
+      <h2>Настройки</h2>
+      <p>2D режим — самый стабильный. Работает офлайн, без библиотек.</p>
+      <div class="btnRow">
+        <button class="btn" id="hardSave">Сохранить сейчас</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* =========================
+  TABS
+========================= */
+function openTab(tab){
+  document.querySelectorAll(".tabBtn[data-tab]").forEach(b=>b.classList.remove("active"));
+  document.querySelector(`.tabBtn[data-tab="${tab}"]`)?.classList.add("active");
+  document.querySelectorAll(".tabPane").forEach(p=>p.classList.remove("active"));
+  document.getElementById("tab-"+tab)?.classList.add("active");
+}
+document.querySelectorAll(".tabBtn[data-tab]").forEach(btn=>{
+  btn.addEventListener("click", ()=> openTab(btn.dataset.tab));
+});
+
+/* =========================
+  SAVE / STATE
+========================= */
+const KEY = "frog_ultra2d_save_v2";
+const state = {
+  points: 0,
+  level: 1,
+  xp: 0,
+  xpNeed: 20,
+  ppc: 1,
+  muted: false,
+  critChance: 0.10,
+  combo: 1,
+  comboDecayMs: 1200,
+  comboLastHit: 0,
+  stats: { clicks:0, crits:0 },
+  cosmetics: {
+    skin:"default",
+    chain:false,
+    glasses:false,
+    halo:false,
+    horns:false,
+    scar:false,
+    demon:false,
+    angel:false
+  },
+  owned: {},
+  account: { nick:"", avatarDataUrl:"" },
+  _ach: {}
+};
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function load(){
+  const raw = localStorage.getItem(KEY);
+  if(!raw) return;
+  try{
+    const d = JSON.parse(raw);
+    Object.assign(state, d);
+    state.stats ||= { clicks:0, crits:0 };
+    state.cosmetics ||= {};
+    state.owned ||= {};
+    state.account ||= { nick:"", avatarDataUrl:"" };
+    state._ach ||= {};
+  }catch{}
+}
+
+/* =========================
+  UI BINDINGS
+========================= */
+const pointsEl = document.getElementById("points");
+const levelEl  = document.getElementById("level");
+const rankEl   = document.getElementById("rank");
+const ppcEl    = document.getElementById("ppc");
+const critEl   = document.getElementById("crit");
+const comboEl  = document.getElementById("combo");
+const clicksEl = document.getElementById("clicks");
+const critsEl  = document.getElementById("crits");
+const xpBar    = document.getElementById("xpBar");
+const xpText   = document.getElementById("xpText");
+const muteBtn  = document.getElementById("muteBtn");
+
+const toasts = document.getElementById("toasts");
+function toast(title, subtitle, badge="INFO"){
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = `<div class="t">${title}</div><div class="s">${subtitle}</div><div class="b">${badge}</div>`;
+  toasts.appendChild(el);
+  setTimeout(()=> el.remove(), 3600);
+}
+
+/* =========================
+  RANKS + ACHIEVEMENTS
+========================= */
+const ranks = [
+  { lvl:1,  name:"Tadpole" },
+  { lvl:3,  name:"Froglet" },
+  { lvl:6,  name:"Pond Ninja" },
+  { lvl:10, name:"Swamp Boss" },
+  { lvl:15, name:"Frog Emperor" },
+  { lvl:22, name:"Bog Legend" },
+  { lvl:30, name:"Mythic Amphibian" }
+];
+function currentRank(){
+  let r=ranks[0];
+  for(const it of ranks) if(state.level>=it.lvl) r=it;
+  return r;
+}
+function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
+
+const achievements = [
+  { id:"first",   name:"Первый ква",  desc:"Сделай 1 клик", check:()=> state.stats.clicks>=1, reward:20 },
+  { id:"c100",    name:"Сто кваков",  desc:"Сделай 100 кликов", check:()=> state.stats.clicks>=100, reward:120 },
+  { id:"c1000",   name:"Тысяча кваков", desc:"Сделай 1000 кликов", check:()=> state.stats.clicks>=1000, reward:700 },
+  { id:"crit25",  name:"Крит-монстр", desc:"Сделай 25 критов", check:()=> state.stats.crits>=25, reward:260 },
+  { id:"combo10", name:"Комбо x10",   desc:"Дойди до комбо x10", check:()=> state.combo>=10, reward:200 },
+  { id:"lvl10",   name:"Уже серьёзно",desc:"Достигни 10 уровня", check:()=> state.level>=10, reward:500 },
+  { id:"rich5k",  name:"Богатый пруд",desc:"Накопи 5000 очков", check:()=> state.points>=5000, reward:900 }
+];
+
+function grantAchievement(a){
+  state._ach[a.id]=true;
+  state.points += a.reward;
+  updateUI();
+  save();
+  achSound();
+  toast("Достижение получено!", `${a.name} — ${a.desc} (+${a.reward} очков)`, "ACHIEVEMENT");
+}
+
+function checkAchievements(){
+  for(const a of achievements){
+    if(state._ach[a.id]) continue;
+    if(a.check()) grantAchievement(a);
+  }
+}
+
+function renderAchievements(){
+  const box = document.getElementById("achList");
+  box.innerHTML = "";
+  for(const a of achievements){
+    const done = !!state._ach[a.id];
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `
+      <div class="t">${done ? "✅ " : "🔒 "}${a.name}</div>
+      <div class="s">${a.desc}</div>
+      <div class="row">
+        <span class="tag">${done ? "Получено" : "Награда: +"+a.reward}</span>
+        <span class="tag">ID: ${a.id}</span>
+      </div>`;
+    box.appendChild(div);
+  }
+}
+
+function renderRanks(){
+  const box = document.getElementById("rankList");
+  box.innerHTML = "";
+  for(const r of ranks){
+    const on = state.level >= r.lvl;
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `
+      <div class="t">${on ? "🟩" : "⬛"} ${r.name}</div>
+      <div class="s">Открывается с уровня ${r.lvl}</div>
+      <div class="row">
+        <span class="tag">${on ? "Открыто" : "Закрыто"}</span>
+      </div>`;
+    box.appendChild(div);
+  }
+}
+
+/* =========================
+  AUDIO (ква + ачивка)
+========================= */
+let audioCtx=null;
+function ensureAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended") audioCtx.resume();
+}
+function frogCroak(power=1){
+  if(state.muted) return;
+  ensureAudio();
+  const t = audioCtx.currentTime;
+
+  const master = audioCtx.createGain();
+  master.gain.setValueAtTime(0.95*power, t);
+
+  // “горловой” ква: низ + форманты
+  const o1 = audioCtx.createOscillator();
+  o1.type="sine";
+  o1.frequency.setValueAtTime(165, t);
+  o1.frequency.exponentialRampToValueAtTime(92, t+0.18);
+
+  const o2 = audioCtx.createOscillator();
+  o2.type="triangle";
+  o2.frequency.setValueAtTime(78, t);
+  o2.frequency.exponentialRampToValueAtTime(52, t+0.20);
+
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.92, t+0.010);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+0.26);
+
+  const bp = audioCtx.createBiquadFilter();
+  bp.type="bandpass";
+  bp.frequency.setValueAtTime(720, t);
+  bp.Q.setValueAtTime(8.5, t);
+
+  const lp = audioCtx.createBiquadFilter();
+  lp.type="lowpass";
+  lp.frequency.setValueAtTime(1400, t);
+
+  o1.connect(g); o2.connect(g);
+  g.connect(bp); bp.connect(lp);
+  lp.connect(master);
+  master.connect(audioCtx.destination);
+
+  o1.start(t); o2.start(t);
+  o1.stop(t+0.28); o2.stop(t+0.28);
+}
+function achSound(){
+  if(state.muted) return;
+  ensureAudio();
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type="sine";
+  o.frequency.setValueAtTime(880, t);
+  o.frequency.exponentialRampToValueAtTime(1320, t+0.12);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.55, t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+0.18);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t+0.20);
+}
+
+/* =========================
+  GAME LOGIC
+========================= */
+function addXP(x){
+  state.xp += x;
+  while(state.xp >= state.xpNeed){
+    state.xp -= state.xpNeed;
+    state.level++;
+    state.xpNeed = Math.round(20 + (state.level-1)*7);
+    state.points += Math.round(12 + state.level*2);
+    toast("Новый уровень!", `Уровень ${state.level} · бонус очков`, "LEVEL UP");
+  }
+}
+function rollCrit(){ return Math.random() < state.critChance; }
+
+function clickLogic(mult=1){
+  const now = Date.now();
+  const fast = (now - state.comboLastHit) < state.comboDecayMs;
+  state.comboLastHit = now;
+  if(fast) state.combo = Math.min(60, state.combo + (Math.random()<0.28 ? 1 : 0));
+  else state.combo = 1;
+
+  const crit = rollCrit();
+  const base = state.ppc * state.combo * mult;
+  const gain = crit ? Math.round(base * 2.6) : Math.round(base);
+
+  state.points += gain;
+  state.stats.clicks++;
+  if(crit) state.stats.crits++;
+
+  addXP(1 + (crit?1:0));
+  updateUI();
+  checkAchievements();
+  save();
+}
+
+setInterval(()=>{
+  if(Date.now() - state.comboLastHit > state.comboDecayMs) state.combo = 1;
+  updateUI();
+}, 250);
+
+/* =========================
+  UI UPDATE
+========================= */
+function updateUI(){
+  pointsEl.textContent = state.points.toLocaleString("ru-RU");
+  levelEl.textContent = state.level;
+  rankEl.textContent = currentRank().name;
+  ppcEl.textContent = state.ppc;
+  critEl.textContent = Math.round(state.critChance*100)+"%";
+  comboEl.textContent = "x"+state.combo;
+  clicksEl.textContent = state.stats.clicks.toLocaleString("ru-RU");
+  critsEl.textContent = state.stats.crits.toLocaleString("ru-RU");
+  xpBar.style.width = clamp((state.xp/state.xpNeed)*100,0,100)+"%";
+  xpText.textContent = `${state.xp} / ${state.xpNeed} XP`;
+  muteBtn.textContent = `Звук: ${state.muted ? "ВЫКЛ" : "ВКЛ"}`;
+  renderAchievements();
+  renderRanks();
+  renderSkinShop();
+  drawFrog(); // перерисовываем чтобы применились скины/аксессуары
+}
+
+/* =========================
+  SHOP + COSMETICS
+========================= */
+const cosmeticItems = [
+  { id:"skin_default", type:"skin", name:"Классическая", desc:"Натуральная зелёная кожа", price:0, apply:()=> state.cosmetics.skin="default" },
+  { id:"skin_olive",   type:"skin", name:"Оливковая", desc:"Более тёмная болотная кожа", price:350, apply:()=> state.cosmetics.skin="olive" },
+  { id:"skin_blue",    type:"skin", name:"Синяя", desc:"Холодный оттенок, редкий стиль", price:650, apply:()=> state.cosmetics.skin="blue" },
+  { id:"chain",  type:"acc", name:"Цепь", desc:"Золотая цепь на шее", price:420, toggle:"chain" },
+  { id:"glasses",type:"acc", name:"Очки", desc:"Тёмные очки (пруд-ганг)", price:520, toggle:"glasses" },
+  { id:"halo",   type:"acc", name:"Нимб", desc:"Ангельская аура", price:720, toggle:"halo" },
+  { id:"horns",  type:"acc", name:"Рога", desc:"Демонический вид", price:720, toggle:"horns" },
+  { id:"scar",   type:"acc", name:"Шрам", desc:"Шрам на морде", price:380, toggle:"scar" },
+  { id:"angel",  type:"mode", name:"Ангельская лягушка", desc:"Светлый тон + мягкие блики", price:1200, toggle:"angel" },
+  { id:"demon",  type:"mode", name:"Демоническая лягушка", desc:"Темнее + красные акценты", price:1200, toggle:"demon" }
+];
+
+function own(id){ return !!state.owned[id] || id==="skin_default"; }
+
+function buyCosmetic(it){
+  if(own(it.id)){
+    useCosmetic(it);
+    return;
+  }
+  if(state.points < it.price){
+    toast("Не хватает очков", `Нужно ${it.price}`, "SHOP");
+    return;
+  }
+  state.points -= it.price;
+  state.owned[it.id]=true;
+  toast("Куплено!", `${it.name} — применено`, "SHOP");
+  useCosmetic(it);
+  save();
+  updateUI();
+}
+
+function useCosmetic(it){
+  if(it.type==="skin" && it.apply){
+    it.apply();
+  } else if(it.toggle){
+    // режимы demon/angel взаимоисключающие
+    if(it.toggle==="angel"){
+      state.cosmetics.angel = !state.cosmetics.angel;
+      if(state.cosmetics.angel) state.cosmetics.demon=false;
+    } else if(it.toggle==="demon"){
+      state.cosmetics.demon = !state.cosmetics.demon;
+      if(state.cosmetics.demon) state.cosmetics.angel=false;
+    } else {
+      state.cosmetics[it.toggle] = !state.cosmetics[it.toggle];
+    }
+  }
+  updateUI();
+  save();
+}
+
+function renderSkinShop(){
+  const box = document.getElementById("skinShop");
+  box.innerHTML="";
+  for(const it of cosmeticItems){
+    const owned = own(it.id);
+    const active =
+      (it.type==="skin" && state.cosmetics.skin === it.id.replace("skin_","")) ||
+      (it.toggle && !!state.cosmetics[it.toggle]);
+
+    const div = document.createElement("div");
+    div.className="item";
+    div.innerHTML = `
+      <div class="t">${active ? "✨ " : ""}${it.name}</div>
+      <div class="s">${it.desc}</div>
+      <div class="row">
+        <span class="tag">${owned ? "Куплено" : "Цена: "+it.price}</span>
+        <button class="btn ${active ? "primary":""}">${owned ? (active ? "ВКЛ" : "Применить") : "Купить"}</button>
+      </div>`;
+    div.querySelector("button").addEventListener("click", ()=> buyCosmetic(it));
+    box.appendChild(div);
+  }
+}
+
+/* =========================
+  BUTTONS
+========================= */
+document.getElementById("saveBtn").addEventListener("click", ()=>{ save(); toast("Сохранено","Прогресс сохранён","SAVE"); });
+document.getElementById("hardSave").addEventListener("click", ()=>{ save(); toast("Сохранено","Прогресс сохранён","SAVE"); });
+
+muteBtn.addEventListener("click", ()=>{ state.muted=!state.muted; updateUI(); save(); });
+
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(!confirm("Сбросить прогресс?")) return;
+  localStorage.removeItem(KEY);
+  location.reload();
+});
+
+document.getElementById("buy1").addEventListener("click", ()=>{ if(state.points>=30){ state.points-=30; state.ppc+=1; updateUI(); save(); } else toast("Не хватает","Нужно 30","SHOP"); });
+document.getElementById("buy2").addEventListener("click", ()=>{ if(state.points>=140){ state.points-=140; state.ppc+=4; updateUI(); save(); } else toast("Не хватает","Нужно 140","SHOP"); });
+document.getElementById("buy3").addEventListener("click", ()=>{ if(state.points>=520){ state.points-=520; state.ppc+=10; updateUI(); save(); } else toast("Не хватает","Нужно 520","SHOP"); });
+document.getElementById("buyCrit").addEventListener("click", ()=>{ if(state.points>=260){ state.points-=260; state.critChance=Math.min(0.6, state.critChance+0.04); updateUI(); save(); } else toast("Не хватает","Нужно 260","SHOP"); });
+
+/* =========================
+  ACCOUNT
+========================= */
+const avatarBox = document.getElementById("avatarBox");
+const avatarFile = document.getElementById("avatarFile");
+const nickInput = document.getElementById("nickInput");
+const accSave = document.getElementById("accSave");
+const accClear = document.getElementById("accClear");
+
+function renderAvatar(){
+  avatarBox.innerHTML="";
+  if(state.account.avatarDataUrl){
+    const img=document.createElement("img");
+    img.src=state.account.avatarDataUrl;
+    avatarBox.appendChild(img);
+  }else{
+    const s=document.createElement("span");
+    s.style.cssText="font-weight:950;color:#eaf2ffcc";
+    s.textContent="+";
+    avatarBox.appendChild(s);
+  }
+}
+avatarBox.addEventListener("click", ()=> avatarFile.click());
+avatarFile.addEventListener("change", ()=>{
+  const f=avatarFile.files?.[0];
+  if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ state.account.avatarDataUrl=String(r.result); renderAvatar(); save(); };
+  r.readAsDataURL(f);
+});
+accSave.addEventListener("click", ()=>{
+  state.account.nick = nickInput.value.trim().slice(0,24);
+  save();
+  toast("Аккаунт сохранён", state.account.nick ? `Ник: ${state.account.nick}` : "Ник не задан", "ACCOUNT");
+});
+accClear.addEventListener("click", ()=>{
+  state.account.avatarDataUrl="";
+  renderAvatar();
+  save();
+  toast("Фото очищено","Аватар удалён","ACCOUNT");
+});
+
+/* =========================
+  FROG DRAW (ultra-real 2D)
+========================= */
+const frogCanvas = document.getElementById("frog");
+const fctx = frogCanvas.getContext("2d");
+
+const fx = {
+  ripples: [],
+  particles: [],
+  squash: 0,
+  lastClick: 0
+};
+
+function rand(a,b){ return a + Math.random()*(b-a); }
+function lerp(a,b,t){ return a + (b-a)*t; }
+
+function skinColors(){
+  // base skin palette
+  let baseA = {r:60,g:205,b:120};
+  let baseB = {r:20,g:130,b:85};
+
+  if(state.cosmetics.skin==="olive"){
+    baseA={r:105,g:180,b:95}; baseB={r:35,g:95,b:55};
+  }
+  if(state.cosmetics.skin==="blue"){
+    baseA={r:70,g:195,b:210}; baseB={r:20,g:95,b:120};
+  }
+  if(state.cosmetics.angel){
+    // brighter, softer
+    baseA={r:120,g:240,b:190}; baseB={r:55,g:165,b:125};
+  }
+  if(state.cosmetics.demon){
+    baseA={r:55,g:110,b:80}; baseB={r:15,g:40,b:35};
+  }
+  return {baseA, baseB};
+}
+
+function circlePath(ctx, x,y,r){
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+}
+
+function drawNoiseOverlay(){
+  // subtle skin pores
+  const img = fctx.getImageData(0,0,frogCanvas.width, frogCanvas.height);
+  const d = img.data;
+  for(let i=0;i<d.length;i+=4*12){
+    const n = (Math.random()*2-1) * 10;
+    d[i]   = clamp(d[i]   + n, 0,255);
+    d[i+1] = clamp(d[i+1] + n, 0,255);
+    d[i+2] = clamp(d[i+2] + n, 0,255);
+  }
+  fctx.putImageData(img,0,0);
+}
+
+function drawFrog(){
+  const W=frogCanvas.width, H=frogCanvas.height;
+  fctx.clearRect(0,0,W,H);
+
+  // background vignette
+  const bg = fctx.createRadialGradient(W*0.5,H*0.55, 40, W*0.5,H*0.55, W*0.62);
+  bg.addColorStop(0, "rgba(26,200,255,0.10)");
+  bg.addColorStop(0.55, "rgba(53,240,163,0.06)");
+  bg.addColorStop(1, "rgba(0,0,0,0.45)");
+  fctx.fillStyle=bg; fctx.fillRect(0,0,W,H);
+
+  // shadow on "ground"
+  fctx.save();
+  fctx.translate(W/2, H*0.68);
+  fctx.scale(1.2, 0.75);
+  const sh = fctx.createRadialGradient(0,0, 60, 0,0, 320);
+  sh.addColorStop(0,"rgba(0,0,0,0.40)");
+  sh.addColorStop(1,"rgba(0,0,0,0)");
+  fctx.fillStyle=sh;
+  fctx.beginPath(); fctx.ellipse(0,0, 320, 240, 0,0,Math.PI*2);
+  fctx.fill();
+  fctx.restore();
+
+  // squash pop
+  const t = Math.min(1, (Date.now()-fx.lastClick)/120);
+  fx.squash = lerp(0.12, 0, t);
+  const squash = 1 - fx.squash;
+
+  const {baseA, baseB} = skinColors();
+
+  // main body gradients
+  fctx.save();
+  fctx.translate(W/2, H*0.54);
+  fctx.scale(1.0, squash);
+
+  // body
+  const bodyR = 260;
+  const g1 = fctx.createRadialGradient(-90,-120, 80, 0,0, bodyR*1.5);
+  g1.addColorStop(0, `rgb(${baseA.r+40},${baseA.g+35},${baseA.b+35})`);
+  g1.addColorStop(0.45, `rgb(${baseA.r},${baseA.g},${baseA.b})`);
+  g1.addColorStop(1, `rgb(${baseB.r},${baseB.g},${baseB.b})`);
+  fctx.fillStyle=g1;
+  fctx.beginPath();
+  fctx.ellipse(0, 70, 320, 260, 0, 0, Math.PI*2);
+  fctx.fill();
+
+  // head
+  const g2 = fctx.createRadialGradient(-70,-180, 70, 0,-60, 420);
+  g2.addColorStop(0, `rgba(255,255,255,0.22)`);
+  g2.addColorStop(0.25, `rgb(${baseA.r+20},${baseA.g+20},${baseA.b+20})`);
+  g2.addColorStop(0.9, `rgb(${baseB.r},${baseB.g},${baseB.b})`);
+  fctx.fillStyle=g2;
+  fctx.beginPath();
+  fctx.ellipse(0, -40, 300, 240, 0, 0, Math.PI*2);
+  fctx.fill();
+
+  // specular highlight
+  fctx.globalCompositeOperation="screen";
+  const hi = fctx.createRadialGradient(-120,-190, 10, -110,-170, 260);
+  hi.addColorStop(0, "rgba(255,255,255,0.45)");
+  hi.addColorStop(1, "rgba(255,255,255,0)");
+  fctx.fillStyle=hi;
+  fctx.beginPath();
+  fctx.ellipse(-80,-110, 220, 160, -0.2, 0, Math.PI*2);
+  fctx.fill();
+  fctx.globalCompositeOperation="source-over";
+
+  // eyes sockets (realistic bulges)
+  function eyeSocket(x){
+    const gg = fctx.createRadialGradient(x-40,-220, 18, x,-210, 120);
+    gg.addColorStop(0, `rgba(255,255,255,0.30)`);
+    gg.addColorStop(0.35, `rgb(${baseA.r+10},${baseA.g+10},${baseA.b+10})`);
+    gg.addColorStop(1, `rgb(${baseB.r-5},${baseB.g-5},${baseB.b-5})`);
+    fctx.fillStyle=gg;
+    fctx.beginPath();
+    fctx.ellipse(x, -190, 92, 82, 0, 0, Math.PI*2);
+    fctx.fill();
+  }
+  eyeSocket(-125); eyeSocket(125);
+
+  // eyeballs
+  function eyeBall(x){
+    // sclera
+    const scl = fctx.createRadialGradient(x-18,-205, 12, x,-200, 70);
+    scl.addColorStop(0,"rgba(255,255,255,0.98)");
+    scl.addColorStop(1,"rgba(210,235,255,0.92)");
+    fctx.fillStyle=scl;
+    fctx.beginPath();
+    fctx.ellipse(x,-195, 54, 50, 0,0,Math.PI*2);
+    fctx.fill();
+
+    // iris
+    const irisC = state.cosmetics.demon ? "rgba(255,60,90,0.95)" : "rgba(20,120,90,0.9)";
+    const iris = fctx.createRadialGradient(x-8,-200, 6, x,-200, 40);
+    iris.addColorStop(0, irisC);
+    iris.addColorStop(1, "rgba(0,0,0,0.55)");
+    fctx.fillStyle=iris;
+    circlePath(fctx, x, -198, 22); fctx.fill();
+
+    // pupil
+    fctx.fillStyle="rgba(0,0,0,0.85)";
+    fctx.beginPath();
+    fctx.ellipse(x, -198, 8, 11, 0, 0, Math.PI*2);
+    fctx.fill();
+
+    // tiny highlight
+    fctx.fillStyle="rgba(255,255,255,0.85)";
+    circlePath(fctx, x-12, -212, 7); fctx.fill();
+  }
+  eyeBall(-125); eyeBall(125);
+
+  // nostrils
+  fctx.fillStyle="rgba(0,0,0,0.22)";
+  fctx.beginPath(); fctx.ellipse(-52, -90, 14, 9, -0.2, 0, Math.PI*2); fctx.fill();
+  fctx.beginPath(); fctx.ellipse( 52, -90, 14, 9,  0.2, 0, Math.PI*2); fctx.fill();
+
+  // mouth line
+  fctx.strokeStyle="rgba(0,0,0,0.35)";
+  fctx.lineWidth=10;
+  fctx.lineCap="round";
+  fctx.beginPath();
+  fctx.moveTo(-150, -30);
+  fctx.quadraticCurveTo(0, 20, 150, -30);
+  fctx.stroke();
+
+  // throat bubble (subtle)
+  const th = fctx.createRadialGradient(0, 120, 30, 0, 140, 160);
+  th.addColorStop(0,"rgba(255,255,255,0.18)");
+  th.addColorStop(1,"rgba(255,255,255,0)");
+  fctx.fillStyle=th;
+  fctx.beginPath(); fctx.ellipse(0, 145, 160, 130, 0,0,Math.PI*2); fctx.fill();
+
+  // skin freckles
+  fctx.globalAlpha = 0.22;
+  fctx.fillStyle = "rgba(0,0,0,0.6)";
+  for(let i=0;i<120;i++){
+    const x = rand(-250,250), y = rand(-170,210);
+    const r = rand(1.2, 3.6);
+    fctx.beginPath(); fctx.arc(x,y,r,0,Math.PI*2); fctx.fill();
+  }
+  fctx.globalAlpha = 1;
+
+  // ACCESSORIES
+  drawAccessories();
+
+  fctx.restore();
+
+  // Click ripples + particles
+  drawFX();
+
+  // light noise (pores)
+  drawNoiseOverlay();
+}
+
+function drawAccessories(){
+  // draw in frog local space (ctx already translated to center)
+  // chain
+  if(state.cosmetics.chain){
+    fctx.save();
+    fctx.translate(0, 35);
+    fctx.strokeStyle = "rgba(255,220,120,0.95)";
+    fctx.lineWidth = 14;
+    fctx.lineCap="round";
+    fctx.beginPath();
+    fctx.arc(0, 0, 210, Math.PI*0.18, Math.PI*0.82);
+    fctx.stroke();
+    // pendant
+    fctx.fillStyle="rgba(255,220,120,0.95)";
+    fctx.beginPath(); fctx.ellipse(0, 165, 28, 38, 0,0,Math.PI*2); fctx.fill();
+    fctx.restore();
+  }
+
+  // glasses
+  if(state.cosmetics.glasses){
+    fctx.save();
+    fctx.translate(0, -190);
+    fctx.strokeStyle="rgba(0,0,0,0.65)";
+    fctx.lineWidth=10;
+    fctx.beginPath(); fctx.ellipse(-125, 0, 70, 58, 0,0,Math.PI*2); fctx.stroke();
+    fctx.beginPath(); fctx.ellipse( 125, 0, 70, 58, 0,0,Math.PI*2); fctx.stroke();
+    fctx.beginPath(); fctx.moveTo(-55,0); fctx.lineTo(55,0); fctx.stroke();
+    // tinted lens
+    fctx.fillStyle="rgba(10,20,30,0.35)";
+    fctx.beginPath(); fctx.ellipse(-125, 0, 64, 52, 0,0,Math.PI*2); fctx.fill();
+    fctx.beginPath(); fctx.ellipse( 125, 0, 64, 52, 0,0,Math.PI*2); fctx.fill();
+    fctx.restore();
+  }
+
+  // halo
+  if(state.cosmetics.halo){
+    fctx.save();
+    fctx.translate(0, -315);
+    fctx.strokeStyle="rgba(255,235,160,0.95)";
+    fctx.lineWidth=16;
+    fctx.beginPath(); fctx.ellipse(0,0, 150, 40, 0,0,Math.PI*2); fctx.stroke();
+    fctx.globalCompositeOperation="screen";
+    fctx.strokeStyle="rgba(255,255,255,0.35)";
+    fctx.lineWidth=6;
+    fctx.beginPath(); fctx.ellipse(0,0, 155, 45, 0,0,Math.PI*2); fctx.stroke();
+    fctx.restore();
+  }
+
+  // horns
+  if(state.cosmetics.horns){
+    fctx.save();
+    fctx.translate(0, -305);
+    fctx.fillStyle="rgba(10,10,10,0.85)";
+    fctx.beginPath();
+    fctx.moveTo(-170, 95);
+    fctx.quadraticCurveTo(-240, 10, -180, -10);
+    fctx.quadraticCurveTo(-145, 10, -170, 95);
+    fctx.fill();
+
+    fctx.beginPath();
+    fctx.moveTo(170, 95);
+    fctx.quadraticCurveTo(240, 10, 180, -10);
+    fctx.quadraticCurveTo(145, 10, 170, 95);
+    fctx.fill();
+
+    if(state.cosmetics.demon){
+      fctx.globalCompositeOperation="screen";
+      fctx.fillStyle="rgba(255,60,90,0.22)";
+      fctx.beginPath(); fctx.ellipse(-185, 30, 80, 70, 0,0,Math.PI*2); fctx.fill();
+      fctx.beginPath(); fctx.ellipse( 185, 30, 80, 70, 0,0,Math.PI*2); fctx.fill();
+      fctx.globalCompositeOperation="source-over";
+    }
+    fctx.restore();
+  }
+
+  // scar
+  if(state.cosmetics.scar){
+    fctx.save();
+    fctx.strokeStyle="rgba(255,120,120,0.55)";
+    fctx.lineWidth=8;
+    fctx.lineCap="round";
+    fctx.beginPath();
+    fctx.moveTo(-40, -130);
+    fctx.quadraticCurveTo(30, -85, 90, -105);
+    fctx.stroke();
+    fctx.restore();
+  }
+
+  // demon / angel aura
+  if(state.cosmetics.demon || state.cosmetics.angel){
+    fctx.save();
+    fctx.globalCompositeOperation="screen";
+    if(state.cosmetics.demon){
+      const a = fctx.createRadialGradient(0,0, 120, 0,0, 520);
+      a.addColorStop(0,"rgba(255,60,90,0.10)");
+      a.addColorStop(1,"rgba(255,60,90,0)");
+      fctx.fillStyle=a;
+      fctx.beginPath(); fctx.ellipse(0, 10, 520, 440, 0,0,Math.PI*2); fctx.fill();
+    }else{
+      const a = fctx.createRadialGradient(0,-60, 120, 0,-50, 520);
+      a.addColorStop(0,"rgba(255,255,255,0.14)");
+      a.addColorStop(1,"rgba(255,255,255,0)");
+      fctx.fillStyle=a;
+      fctx.beginPath(); fctx.ellipse(0, -10, 520, 440, 0,0,Math.PI*2); fctx.fill();
+    }
+    fctx.restore();
+  }
+}
+
+function drawFX(){
+  const now = performance.now();
+
+  // ripples
+  for(const r of fx.ripples){
+    const age = (now - r.t) / r.d;
+    if(age>=1) continue;
+    const a = 1-age;
+    fctx.save();
+    fctx.globalAlpha = a;
+    fctx.strokeStyle = r.color;
+    fctx.lineWidth = 6;
+    fctx.beginPath();
+    fctx.arc(r.x, r.y, lerp(8, 120, age), 0, Math.PI*2);
+    fctx.stroke();
+    fctx.restore();
+  }
+
+  // particles
+  for(const p of fx.particles){
+    const age = (now - p.t)/p.d;
+    if(age>=1) continue;
+    const a = 1-age;
+    const x = p.x + p.vx*age;
+    const y = p.y + p.vy*age + 0.10*age*age;
+    fctx.save();
+    fctx.globalAlpha = a;
+    fctx.fillStyle = p.color;
+    fctx.beginPath();
+    fctx.arc(x, y, lerp(p.r, 0.2, age), 0, Math.PI*2);
+    fctx.fill();
+    fctx.restore();
+  }
+
+  // cleanup
+  fx.ripples = fx.ripples.filter(r=> (now-r.t)<r.d);
+  fx.particles = fx.particles.filter(p=> (now-p.t)<p.d);
+}
+
+function addClickFX(px,py, strong=false){
+  const W=frogCanvas.width, H=frogCanvas.height;
+  fx.ripples.push({
+    x:px*W, y:py*H,
+    t:performance.now(),
+    d: strong? 620 : 480,
+    color: strong ? "rgba(255,209,102,0.95)" : "rgba(255,255,255,0.9)"
+  });
+
+  const n = strong ? 26 : 16;
+  for(let i=0;i<n;i++){
+    const ang = rand(0, Math.PI*2);
+    const sp = strong ? rand(120,240) : rand(80,170);
+    fx.particles.push({
+      x:px*W, y:py*H,
+      vx: Math.cos(ang)*sp,
+      vy: Math.sin(ang)*sp,
+      r: strong ? rand(2.2,4.2) : rand(1.8,3.6),
+      t:performance.now(),
+      d: strong? 700 : 520,
+      color: (state.cosmetics.demon ? "rgba(255,60,90,0.95)" : "rgba(53,240,163,0.95)")
+    });
+  }
+}
+
+/* Hit test: по сути кликаем по “силуэту” */
+function isInsideFrog(px,py){
+  // normalized 0..1
+  const x = px-0.5, y = py-0.52;
+  // body ellipse approx
+  const body = (x*x)/(0.36*0.36) + (y*y)/(0.30*0.30);
+  // head ellipse
+  const hx = px-0.5, hy = py-0.44;
+  const head = (hx*hx)/(0.34*0.34) + (hy*hy)/(0.26*0.26);
+  return body<=1.1 || head<=1.1;
+}
+
+const wrap = document.getElementById("frogWrap");
+let lastTap = 0;
+
+wrap.addEventListener("pointerdown", (e)=>{
+  const rect = frogCanvas.getBoundingClientRect();
+  const px = (e.clientX - rect.left) / rect.width;
+  const py = (e.clientY - rect.top) / rect.height;
+
+  if(!isInsideFrog(px,py)) return;
+
+  ensureAudio();
+
+  const now = Date.now();
+  const dbl = (now-lastTap) < 260;
+  lastTap = now;
+
+  fx.lastClick = Date.now();
+  addClickFX(px,py, dbl);
+
+  // strong click on double
+  if(dbl){
+    clickLogic(6);
+    frogCroak(1.15);
+    toast("МОЩНЫЙ КВА!", "Двойной клик дал x6", "POWER");
+  }else{
+    clickLogic(1);
+    frogCroak(1.0);
+  }
+
+  // animation redraw loop continues
+});
+
+/* Main render loop */
+function loop(){
+  drawFrog();
+  requestAnimationFrame(loop);
+}
+
+/* =========================
+  MINI GAME: FLIES
+========================= */
+const fliesC = document.getElementById("flies");
+const f2 = fliesC.getContext("2d");
+const fliesHud = document.getElementById("fliesHud");
+let fliesRun=false, fliesT0=0, fliesScore=0, fliesCombo=1;
+let flies = [];
+
+function fliesReset(){
+  fliesScore=0; fliesCombo=1; flies=[];
+  fliesT0 = performance.now();
+  fliesHud.textContent = `Очки: 0 · Комбо: x1 · Время: 0`;
+}
+function spawnFly(){
+  const r = rand(16, 26);
+  flies.push({
+    x: rand(r, 960-r),
+    y: rand(r, 540-r),
+    r, hp: 1,
+    vx: rand(-70,70),
+    vy: rand(-70,70),
+    t: performance.now(),
+    life: rand(1400, 2400)
+  });
+}
+function drawFlies(){
+  f2.clearRect(0,0,960,540);
+
+  // bg
+  const g = f2.createLinearGradient(0,0,960,540);
+  g.addColorStop(0,"rgba(53,240,163,0.10)");
+  g.addColorStop(1,"rgba(26,200,255,0.06)");
+  f2.fillStyle=g; f2.fillRect(0,0,960,540);
+
+  const now = performance.now();
+  const dt = 16/1000;
+
+  // ensure enough flies
+  while(flies.length < 5) spawnFly();
+
+  flies = flies.filter(o=> (now - o.t) < o.life);
+
+  for(const o of flies){
+    // move
+    o.x += o.vx*dt; o.y += o.vy*dt;
+    if(o.x<o.r || o.x>960-o.r) o.vx*=-1;
+    if(o.y<o.r || o.y>540-o.r) o.vy*=-1;
+
+    // fly body
+    f2.save();
+    f2.translate(o.x,o.y);
+    f2.fillStyle="rgba(0,0,0,0.55)";
+    f2.beginPath(); f2.ellipse(0,0, o.r*0.9, o.r*0.7, 0,0,Math.PI*2); f2.fill();
+    f2.fillStyle="rgba(200,220,255,0.25)";
+    f2.beginPath(); f2.ellipse(-o.r*0.55,-o.r*0.3, o.r*0.7, o.r*0.35, -0.3,0,Math.PI*2); f2.fill();
+    f2.beginPath(); f2.ellipse( o.r*0.55,-o.r*0.3, o.r*0.7, o.r*0.35, 0.3,0,Math.PI*2); f2.fill();
+    f2.restore();
+  }
+
+  const sec = Math.max(0, 30 - Math.floor((now - fliesT0)/1000));
+  fliesHud.textContent = `Очки: ${fliesScore} · Комбо: x${fliesCombo} · Время: ${sec}`;
+
+  if(sec<=0){
+    fliesRun=false;
+    // payout
+    const payout = Math.round(fliesScore);
+    state.points += payout;
+    toast("Мухи завершены", `+${payout} очков в общий счёт`, "MINI GAME");
+    save(); updateUI();
+  }
+}
+
+fliesC.addEventListener("pointerdown",(e)=>{
+  if(!fliesRun) return;
+  const rect = fliesC.getBoundingClientRect();
+  const x = (e.clientX-rect.left)/rect.width*960;
+  const y = (e.clientY-rect.top)/rect.height*540;
+
+  // hit test: choose closest fly under cursor
+  let hitIndex=-1, best=1e9;
+  for(let i=0;i<flies.length;i++){
+    const o=flies[i];
+    const d=Math.hypot(x-o.x, y-o.y);
+    if(d<=o.r*1.25 && d<best){ best=d; hitIndex=i; }
+  }
+  if(hitIndex>=0){
+    flies.splice(hitIndex,1);
+    fliesScore += Math.round(8*fliesCombo);
+    fliesCombo = Math.min(10, fliesCombo+1);
+    frogCroak(0.7);
+  }else{
+    fliesCombo = 1;
+  }
+});
+
+document.getElementById("fliesStart").addEventListener("click", ()=>{
+  fliesRun=true; fliesReset();
+});
+document.getElementById("fliesStop").addEventListener("click", ()=>{
+  fliesRun=false;
+});
+
+/* =========================
+  MINI GAME: PADS
+========================= */
+const padsC = document.getElementById("pads");
+const p2 = padsC.getContext("2d");
+const padsHud = document.getElementById("padsHud");
+let padsRun=false, padsT0=0, padsScore=0, padsStreak=0;
+let pads = [];
+let nextPadId = null;
+
+function padsReset(){
+  padsScore=0; padsStreak=0; pads=[];
+  padsT0=performance.now();
+  nextPadId = null;
+  for(let i=0;i<6;i++) pads.push(makePad(i));
+  nextPadId = pads[Math.floor(Math.random()*pads.length)].id;
+  padsHud.textContent = `Очки: 0 · Серия: 0 · Время: 0`;
+}
+function makePad(i){
+  return {
+    id: "p"+i+"-"+Math.random().toString(16).slice(2),
+    x: rand(120, 840),
+    y: rand(120, 420),
+    r: rand(40, 62),
+    wob: rand(0,Math.PI*2)
+  };
+}
+function drawPads(){
+  p2.clearRect(0,0,960,540);
+
+  // water bg
+  const g = p2.createLinearGradient(0,0,960,540);
+  g.addColorStop(0,"rgba(26,200,255,0.10)");
+  g.addColorStop(1,"rgba(53,240,163,0.06)");
+  p2.fillStyle=g; p2.fillRect(0,0,960,540);
+
+  const now = performance.now();
+  const dt = 0.016;
+
+  // gentle waves
+  p2.globalAlpha=0.25;
+  p2.strokeStyle="rgba(255,255,255,0.35)";
+  for(let i=0;i<6;i++){
+    p2.beginPath();
+    const y=90+i*75;
+    for(let x=0;x<=960;x+=40){
+      p2.lineTo(x, y + Math.sin((x/70)+(now/900)+i)*8);
+    }
+    p2.stroke();
+  }
+  p2.globalAlpha=1;
+
+  // pads
+  for(const pad of pads){
+    pad.wob += dt;
+    const pulse = 1 + Math.sin(pad.wob)*0.02;
+
+    // shadow
+    p2.save();
+    p2.translate(pad.x, pad.y+18);
+    p2.scale(1.15, 0.65);
+    const sh = p2.createRadialGradient(0,0, 10, 0,0, pad.r*1.5);
+    sh.addColorStop(0,"rgba(0,0,0,0.25)");
+    sh.addColorStop(1,"rgba(0,0,0,0)");
+    p2.fillStyle=sh;
+    p2.beginPath(); p2.ellipse(0,0, pad.r*1.2, pad.r, 0,0,Math.PI*2); p2.fill();
+    p2.restore();
+
+    // pad body
+    p2.save();
+    p2.translate(pad.x, pad.y);
+    p2.scale(pulse,pulse);
+    const isNext = pad.id===nextPadId;
+
+    const pg = p2.createRadialGradient(-pad.r*0.3,-pad.r*0.25, 10, 0,0, pad.r*1.4);
+    pg.addColorStop(0, isNext ? "rgba(255,209,102,0.35)" : "rgba(255,255,255,0.12)");
+    pg.addColorStop(0.25, "rgba(53,240,163,0.20)");
+    pg.addColorStop(1, "rgba(10,30,25,0.85)");
+    p2.fillStyle=pg;
+    p2.beginPath(); p2.ellipse(0,0, pad.r*1.1, pad.r, 0,0,Math.PI*2); p2.fill();
+
+    // notch
+    p2.fillStyle="rgba(0,0,0,0.25)";
+    p2.beginPath();
+    p2.moveTo(pad.r*0.15, -pad.r*0.05);
+    p2.quadraticCurveTo(pad.r*0.95, pad.r*0.10, pad.r*0.25, pad.r*0.35);
+    p2.closePath(); p2.fill();
+
+    // outline
+    p2.strokeStyle = isNext ? "rgba(255,209,102,0.95)" : "rgba(255,255,255,0.20)";
+    p2.lineWidth = isNext ? 5 : 2;
+    p2.beginPath(); p2.ellipse(0,0, pad.r*1.1, pad.r, 0,0,Math.PI*2); p2.stroke();
+
+    p2.restore();
+  }
+
+  const sec = Math.max(0, 35 - Math.floor((now - padsT0)/1000));
+  padsHud.textContent = `Очки: ${padsScore} · Серия: ${padsStreak} · Время: ${sec}`;
+
+  if(sec<=0){
+    padsRun=false;
+    const payout = Math.round(padsScore);
+    state.points += payout;
+    toast("Кувшинки завершены", `+${payout} очков в общий счёт`, "MINI GAME");
+    save(); updateUI();
+  }
+}
+
+padsC.addEventListener("pointerdown",(e)=>{
+  if(!padsRun) return;
+  const rect = padsC.getBoundingClientRect();
+  const x = (e.clientX-rect.left)/rect.width*960;
+  const y = (e.clientY-rect.top)/rect.height*540;
+
+  // find hit pad
+  let hit=null;
+  for(const pad of pads){
+    const d = Math.hypot(x-pad.x, y-pad.y);
+    if(d <= pad.r*1.1){ hit=pad; break; }
+  }
+  if(!hit){
+    padsStreak = Math.max(0, padsStreak-2);
+    return;
+  }
+
+  if(hit.id === nextPadId){
+    padsStreak++;
+    padsScore += Math.round(15 + padsStreak*4);
+    frogCroak(0.75);
+    // choose next different pad
+    const others = pads.filter(p=>p.id!==hit.id);
+    nextPadId = others[Math.floor(Math.random()*others.length)].id;
+  }else{
+    padsStreak = Math.max(0, padsStreak-3);
+  }
+});
+
+document.getElementById("padsStart").addEventListener("click", ()=>{
+  padsRun=true; padsReset();
+});
+document.getElementById("padsStop").addEventListener("click", ()=>{
+  padsRun=false;
+});
+
+/* =========================
+  MAIN LOOP FOR MINI GAMES
+========================= */
+function gamesLoop(){
+  if(fliesRun) drawFlies();
+  if(padsRun) drawPads();
+  requestAnimationFrame(gamesLoop);
+}
+
+/* =========================
+  INIT
+========================= */
+load();
+nickInput.value = state.account.nick || "";
+renderAvatar();
+updateUI();
+renderAchievements();
+renderRanks();
+renderSkinShop();
+loop();
+gamesLoop();
+
+/* =========================
+  Double click helper (make sure it always triggers)
+========================= */
+wrap.addEventListener("dblclick", (e)=>{
+  // prevent selection
+  e.preventDefault();
+});
+</script>
+</body>
+</html>
